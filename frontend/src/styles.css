@@ -395,3 +395,8 @@ input[type=checkbox] { accent-color: #d94a34; width: 18px; height: 18px; }
 /* big amounts like RM5,000.00 need room: the side panel drops below instead of overlapping */
 .sl-main { flex-basis: 400px; }
 .sl-amount { font-size: clamp(40px, 6.5vw, 72px); white-space: nowrap; }
+/* carry-over: last month's leftover sailing in, a finished month's leftover sailing out */
+.sl-carry { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.carry-chip { display: inline-block; padding: 6px 14px; border-radius: 99px; font-weight: 800; font-size: 13px; background: #dff3ff; color: #1d4e6e; box-shadow: var(--sh-raise); }
+.carry-chip.out { background: #fff6e8; color: #6b4a1f; }
+.carry-chip.neg { background: #ffd9d2; color: #8a2414; }

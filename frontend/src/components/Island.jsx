@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence, animate } from 'framer-motion';
 import { useStore } from '../store.js';
-import { api, RM, CAT, INCOME_EMOJI, thisMonth } from '../api.js';
+import { api, RM, CAT, INCOME_EMOJI, thisMonth, shiftMonth } from '../api.js';
 import { Glass, Page, Bar } from './ui.jsx';
 import { brandIcon } from '../brandIcons.js';
 import { Ico, CatIco, iconUrl, catIconName } from '../art.jsx';
@@ -134,20 +134,25 @@ function CountUp({ value }) {
 }
 
 /** The one money card: what is left in the month on screen (that month's income − spending − money put in jars). */
-function SpendLeft({ stats, month, weather, onReset }) {
-  const name = new Date(`${month}-01T00:00`).toLocaleDateString('en-MY', { month: 'long' });
+function SpendLeft({ stats, month, weather, carryIn = 0, carryOut, onReset }) {
+  const mName = (m) => new Date(`${m}-01T00:00`).toLocaleDateString('en-MY', { month: 'long' });
+  const name = mName(month);
+  const prevName = mName(shiftMonth(month, -1));
+  const nextName = mName(shiftMonth(month, 1));
   const now = thisMonth();
   const past = month < now;
-  const left = stats.net;
+  const carry = Math.round(carryIn * 100) / 100;
+  const left = carryOut ?? carry + stats.net; // last month's leftover + this month's income − spent − saved
   const income = stats.income;
+  const have = income + Math.max(0, carry); // money available this month
   const used = stats.spending;
-  const pct = income > 0 ? Math.min(1, used / income) : used > 0 ? 1 : 0;
-  const empty = income === 0 && used === 0;
+  const pct = have > 0 ? Math.min(1, used / have) : used > 0 ? 1 : 0;
+  const empty = income === 0 && used === 0 && carry === 0;
   const fast = month === now && (weather === 'rainy' || weather === 'stormy'); // on pace to overspend
   const mood = empty ? 'good' : left < 0 ? 'bad' : pct > 0.8 || fast ? 'warn' : 'good';
   const msg = empty ? 'Nothing here yet. Add income or spending in Tide Log 🌊'
-    : income === 0 ? 'No income added for this month yet ⛵'
-    : left < 0 ? 'You spent more than you earned 😬'
+    : have === 0 ? 'No income added for this month yet ⛵'
+    : left < 0 ? 'You spent more than you had 😬'
     : past ? 'You finished this month in the green 🌴'
     : pct > 0.8 ? 'Getting tight. Every ringgit counts!'
     : fast ? 'Spending fast! At this pace you may run out before month end 🐢'
@@ -160,11 +165,27 @@ function SpendLeft({ stats, month, weather, onReset }) {
           <div className="sl-label">{month === now ? 'Money left this month' : past ? `Left over in ${name}` : `Money for ${name}`}</div>
           <div className="sl-amount"><CountUp value={left} /></div>
           <div className="sl-msg">{msg}</div>
+          {/* the leftover sailing in from last month, and (for a finished month) sailing out to the next */}
+          <div className="sl-carry">
+            {carry !== 0 && (
+              <motion.span key={`in-${month}`} className={`carry-chip in ${carry < 0 ? 'neg' : ''}`}
+                initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 160, damping: 16, delay: 0.25 }}>
+                {carry > 0 ? `⛵ +${RM(carry)} carried from ${prevName}` : `⚠️ ${RM(-carry)} short from ${prevName}`}
+              </motion.span>
+            )}
+            {past && left !== 0 && (
+              <motion.span key={`out-${month}`} className={`carry-chip out ${left < 0 ? 'neg' : ''}`}
+                initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 160, damping: 16, delay: 0.45 }}>
+                {left > 0 ? `${RM(left)} sails into ${nextName} ⛵➜` : `${RM(-left)} short goes into ${nextName} ➜`}
+              </motion.span>
+            )}
+          </div>
         </div>
         <div className="sl-side">
           {!empty && <>
             <div className="sl-bar"><motion.div className="sl-fill" initial={{ width: 0 }} animate={{ width: `${pct * 100}%` }} transition={{ duration: 1.1 }} /></div>
-            <div className="small bold">Spent {RM(used, 0)}{income > 0 ? ` of ${RM(income, 0)}` : ''}</div>
+            <div className="small bold">Spent {RM(used, 0)}{have > 0 ? ` of ${RM(have, 0)}` : ''}</div>
+            {carry > 0 && income > 0 && <div className="tiny muted bold">{RM(income, 0)} income + {RM(carry, 0)} carried</div>}
           </>}
           <button className="btn sm ghost sl-reset" onClick={onReset}>↺ Start {name} from zero</button>
         </div>
@@ -187,7 +208,11 @@ export default function Island() {
   const goals = summary?.goals || [];
   const goalProgress = goals.length ? goals.reduce((a, g) => a + g.progress, 0) / goals.length : 0;
   const incomes = stats?.incomeSources || [];
-  const maxIncome = Math.max(1, ...incomes.map((i) => i.amount));
+  // last month's leftover arrives as its own ship, first in line
+  const carryIn = summary?.carryIn || 0;
+  const prevShort = month ? new Date(`${shiftMonth(month, -1)}-01T00:00`).toLocaleDateString('en-MY', { month: 'short' }) : '';
+  const ships = carryIn > 0 ? [{ name: `From ${prevShort}`, amount: carryIn, emoji: '🧳' }, ...incomes] : incomes;
+  const maxIncome = Math.max(1, ...ships.map((i) => i.amount));
   const subs = (summary?.subscriptions || []).filter((s) => s.active);
   const sky = night ? '#3b3f7d' : SKY[weather];
   const cloud = night ? ['#5b5f9e', '#8186bf'] : weather === 'stormy' ? ['#59617f', '#8b93ae'] : ['#c9dbe8', '#ffffff'];
@@ -263,7 +288,7 @@ This deletes every expense and income you added in ${name}. Subscription charges
 
   return (
     <Page>
-      <SpendLeft stats={stats} month={month} weather={weather} onReset={resetMonth} />
+      <SpendLeft stats={stats} month={month} weather={weather} carryIn={summary.carryIn} carryOut={summary.carryOut} onReset={resetMonth} />
 
       <Glass className="island-wrap">
         {/* viewBox starts at y=120: the empty top of the sky is cropped so the map is shorter */}
@@ -363,7 +388,7 @@ This deletes every expense and income you added in ${name}. Subscription charges
             <path d="M-17 -19 q8 -6 20 -6" stroke="#f3c88e" strokeWidth="4" strokeLinecap="round" fill="none" />
             <rect x="-25" y="-13" width="50" height="5" rx="2.5" fill="#7a4319" />
             <rect x="-6" y="-12" width="12" height="13" rx="4" fill="#d99a18" /><rect x="-6" y="-13" width="11" height="11" rx="4" fill="#ffd25a" />
-            {summary.wallet > 0 && <text x="18" y="-18" className="sparkle" fontSize="14">✨</text>}
+            {(summary.carryOut ?? summary.wallet) > 0 && <text x="18" y="-18" className="sparkle" fontSize="14">✨</text>}
           </g>
 
           {/* lighthouse = goals */}
@@ -376,11 +401,11 @@ This deletes every expense and income you added in ${name}. Subscription charges
           </g>
 
           {/* income ships */}
-          {incomes.slice(0, 4).map((inc, i) => (
+          {ships.slice(0, 4).map((inc, i) => (
             <Boat key={inc.name} x={270 + i * 155} y={640 + (i % 2) * 12} size={0.7 + 0.5 * (inc.amount / maxIncome)}
-              emoji={INCOME_EMOJI[inc.name] || '💰'} label={`${inc.name} ${RM(inc.amount, 0)}`} delay={i * 0.7} k={k} />
+              emoji={inc.emoji || INCOME_EMOJI[inc.name] || '💰'} label={`${inc.name} ${RM(inc.amount, 0)}`} delay={i * 0.7} k={k} />
           ))}
-          {incomes.length === 0 && (
+          {ships.length === 0 && (
             <text x="500" y="668" textAnchor="middle" fontSize={13 * k} fontWeight="800" fill="#fff" opacity=".85" fontFamily="Nunito">
               no income ships this month yet… 🛶
             </text>

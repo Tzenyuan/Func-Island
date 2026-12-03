@@ -244,13 +244,21 @@ public class Server {
         j.e();
 
         // all-time wallet balance
-        double wallet = 0;
-        for (Transaction t : app.transactions.list(null)) wallet += t.signedAmount();
+        // carryIn: whatever was left at the end of the previous month (all earlier months added up) rolls into this one
+        double wallet = 0, carryIn = 0, inMonth = 0;
+        for (Transaction t : app.transactions.list(null)) {
+            wallet += t.signedAmount();
+            if (t.month().compareTo(month) < 0) carryIn += t.signedAmount();
+            else if (t.month().equals(month)) inMonth += t.signedAmount();
+        }
+        carryIn = Math.round(carryIn * 100.0) / 100.0;
+        j.kv("carryIn", carryIn).kv("carryOut", Math.round((carryIn + inMonth) * 100.0) / 100.0);
         j.kv("wallet", wallet).kv("totalSaved", app.goals.totalSaved()).kv("subsMonthly", app.subscriptions.monthlyTotal())
          .kv("budgetTotal", app.budgets.total()).kv("expectedIncome", app.profile.getNum("monthlyIncome", 0));
 
         // island "weather": overall health 0..100
-        double income = Math.max(s.income, app.profile.getNum("monthlyIncome", 0));
+        // money carried over from last month counts as money you have this month
+        double income = Math.max(s.income, app.profile.getNum("monthlyIncome", 0)) + Math.max(0, carryIn);
         double health = 70;
         // Early in the month a single big day would dominate the projection, so blend in last month's daily pace.
         MonthStats prev = app.stats(ym.minusMonths(1).toString());
