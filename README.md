@@ -16,7 +16,7 @@ A budget app for Malaysian university students and teenagers. You don't look at 
 
 ## Live demo
 
-Try it online: **(link added after deployment)**
+Try it online: **https://func-island.onrender.com**
 
 The public site starts as a demo island (student "Aina") built around today's date. It runs on Render's free plan, so the first visit after a quiet spell can take about a minute to wake up, and changes visitors make are reset whenever the server restarts.
 
