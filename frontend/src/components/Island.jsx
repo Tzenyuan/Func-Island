@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence, animate } from 'framer-motion';
 import { useStore } from '../store.js';
-import { api, RM, CAT, INCOME_EMOJI } from '../api.js';
+import { api, RM, CAT, INCOME_EMOJI, thisMonth } from '../api.js';
 import { Glass, Page, Bar } from './ui.jsx';
 import { brandIcon } from '../brandIcons.js';
 import { Ico, CatIco, iconUrl, catIconName } from '../art.jsx';
@@ -133,39 +133,40 @@ function CountUp({ value }) {
   return <>{RM(shown)}</>;
 }
 
-/** The big "what can I still spend" hero. Spendable = wallet cash (all income minus spending minus what is locked in jars). */
-function SpendLeft({ stats, wallet, expected, projected }) {
-  const left = wallet;
-  const base = Math.max(stats.income, expected || 0);
+/** The one money card: what is left in the month on screen (that month's income − spending − money put in jars). */
+function SpendLeft({ stats, month, weather, onReset }) {
+  const name = new Date(`${month}-01T00:00`).toLocaleDateString('en-MY', { month: 'long' });
+  const now = thisMonth();
+  const past = month < now;
+  const left = stats.net;
+  const income = stats.income;
   const used = stats.spending;
-  const daysLeft = Math.max(0, stats.daysInMonth - stats.daysElapsed + 1);
-  const perDay = daysLeft > 0 ? left / daysLeft : 0;
-  const pct = base > 0 ? Math.min(1, used / base) : 0;
-  // cash in hand can look fine while the monthly pace is not, so check both
-  const fastPace = base > 0 && projected > base;
-  const mood = left <= 0 ? 'bad' : perDay < 15 || pct > 0.8 || fastPace ? 'warn' : 'good';
-  const msg = left <= 0 ? `Wallet is empty${left < 0 ? ` (${RM(-left)} short)` : ''}. Time for kancil mode 🦌`
-    : perDay < 15 ? 'Getting tight. Every ringgit counts now!'
-    : fastPace ? `You have cash, but at this pace you'll spend ${RM(projected, 0)} this month vs ${RM(base, 0)} income. Slow down a bit 🐢`
+  const pct = income > 0 ? Math.min(1, used / income) : used > 0 ? 1 : 0;
+  const empty = income === 0 && used === 0;
+  const fast = month === now && (weather === 'rainy' || weather === 'stormy'); // on pace to overspend
+  const mood = empty ? 'good' : left < 0 ? 'bad' : pct > 0.8 || fast ? 'warn' : 'good';
+  const msg = empty ? 'Nothing here yet. Add income or spending in Tide Log 🌊'
+    : income === 0 ? 'No income added for this month yet ⛵'
+    : left < 0 ? 'You spent more than you earned 😬'
+    : past ? 'You finished this month in the green 🌴'
+    : pct > 0.8 ? 'Getting tight. Every ringgit counts!'
+    : fast ? 'Spending fast! At this pace you may run out before month end 🐢'
     : 'Looking chill. Your island is happy 🌴';
   return (
     <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
       <Glass className={`spend-left mb ${mood}`}>
         <img className="sl-art" src={iconUrl('money')} alt="" />
         <div className="sl-main">
-          <div className="sl-label">Money you can still spend</div>
+          <div className="sl-label">{month === now ? 'Money left this month' : past ? `Left over in ${name}` : `Money for ${name}`}</div>
           <div className="sl-amount"><CountUp value={left} /></div>
           <div className="sl-msg">{msg}</div>
         </div>
         <div className="sl-side">
-          {daysLeft > 0 && left > 0 && (
-            <div className="sl-chip"><b>{RM(perDay)}</b><span>per day · {daysLeft} day{daysLeft > 1 ? 's' : ''} left</span></div>
-          )}
-          {base > 0 && <>
+          {!empty && <>
             <div className="sl-bar"><motion.div className="sl-fill" initial={{ width: 0 }} animate={{ width: `${pct * 100}%` }} transition={{ duration: 1.1 }} /></div>
-            <div className="tiny bold muted">spent {RM(used, 0)} of {RM(base, 0)} income this month ({Math.round(pct * 100)}%)</div>
+            <div className="small bold">Spent {RM(used, 0)}{income > 0 ? ` of ${RM(income, 0)}` : ''}</div>
           </>}
-          <div className="tiny muted">savings in jars are not counted, they're safe 🫙</div>
+          <button className="btn sm ghost sl-reset" onClick={onReset}>↺ Start {name} from zero</button>
         </div>
       </Glass>
     </motion.div>
@@ -226,6 +227,18 @@ export default function Island() {
     } catch (e) { toast(e.message, 'error'); }
   };
 
+  const resetMonth = async () => {
+    const name = new Date(`${month}-01T00:00`).toLocaleDateString('en-MY', { month: 'long', year: 'numeric' });
+    if (!window.confirm(`Start ${name} from zero?
+
+This deletes every expense and income you added in ${name}. Subscription charges and jar savings stay. This cannot be undone.`)) return;
+    try {
+      const r = await api.resetMonth(month);
+      toast(`↺ ${name} starts from zero (${r.removed} removed)`);
+      refresh();
+    } catch (e) { toast(e.message, 'error'); }
+  };
+
   const stars = useMemo(() => Array.from({ length: 40 }, (_, i) => [(i * 137) % 1000, (i * 71) % 260, (i % 3) + 1]), []);
   const tip = useMemo(() => {
     if (!stats) return '';
@@ -250,13 +263,7 @@ export default function Island() {
 
   return (
     <Page>
-      <SpendLeft stats={stats} wallet={summary.wallet} expected={summary.expectedIncome} projected={summary.projected ?? stats.projected} />
-      <div className="grid g4 mb">
-        <Glass className="stat tile sea"><Ico name="chart" /><div><div className="label">This month net</div><div className={`value ${stats.net < 0 ? 'neg' : ''}`}>{RM(stats.net)}</div><div className="tiny bold muted">income − spent − saved</div></div></Glass>
-        <Glass className="stat tile leaf"><Ico name="ship" /><div><div className="label">Ships arrived</div><div className="value">{RM(stats.income)}</div><div className="tiny bold muted">income this month</div></div></Glass>
-        <Glass className="stat tile coral"><Ico name="crane" /><div><div className="label">Built (spent)</div><div className="value">{RM(stats.spending)}</div><div className="tiny bold muted">{RM(stats.burnPerDay)}/day · projected {RM(summary.projected ?? stats.projected, 0)}</div></div></Glass>
-        <Glass className="stat tile berry"><Ico name="lighthouse" /><div><div className="label">Lighthouse (goals)</div><div className="value">{RM(summary.totalSaved)}</div><div className="tiny bold muted">{Math.round(goalProgress * 100)}% average progress</div></div></Glass>
-      </div>
+      <SpendLeft stats={stats} month={month} weather={weather} onReset={resetMonth} />
 
       <Glass className="island-wrap">
         {/* viewBox starts at y=120: the empty top of the sky is cropped so the map is shorter */}

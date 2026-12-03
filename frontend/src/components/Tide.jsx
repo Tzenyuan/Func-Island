@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useStore } from '../store.js';
-import { api, RM, CAT, INCOME_EMOJI, EXPENSE_CATS, INCOME_CATS, today } from '../api.js';
+import { api, RM, CAT, INCOME_EMOJI, EXPENSE_CATS, INCOME_CATS, today, dayIn } from '../api.js';
 import { Glass, Page, Title } from './ui.jsx';
 import ReceiptScanner from './ReceiptScanner.jsx';
 import { Ico, CatIco } from '../art.jsx';
@@ -15,7 +15,9 @@ export default function Tide() {
   const [amount, setAmount] = useState('');
   const [cat, setCat] = useState('Food');
   const [note, setNote] = useState('');
-  const [date, setDate] = useState(today());
+  const [date, setDate] = useState(() => dayIn(month));
+  // switching month in the top bar moves the add form into that month too
+  useEffect(() => { setDate(dayIn(month)); }, [month]);
   const [filter, setFilter] = useState('All');
   const [q, setQ] = useState('');
   const [scan, setScan] = useState(false);

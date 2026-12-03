@@ -99,6 +99,21 @@ public class TransactionRepo {
         return removed;
     }
 
+    /** Starts a month from zero: removes its manual expenses and income. Automatic subscription charges and
+     *  jar deposits/withdrawals stay, so Harbour and the savings jars still match the log. Returns how many were removed. */
+    public synchronized int clearMonth(String month) throws StorageException {
+        int removed = 0;
+        for (int i = count - 1; i >= 0; i--) {
+            Transaction t = items[i];
+            if (!t.month().equals(month) || t instanceof SubscriptionCharge || t instanceof SavingsTransfer) continue;
+            for (int j = i; j < count - 1; j++) items[j] = items[j + 1];
+            items[--count] = null;
+            removed++;
+        }
+        if (removed > 0) save();
+        return removed;
+    }
+
     public synchronized void clear() throws StorageException { items = new Transaction[64]; count = 0; nextId = 1; save(); }
 
     public synchronized int count() { return count; }

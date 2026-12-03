@@ -211,6 +211,14 @@ public class Server {
                 if (method.equals("POST")) { app.seedDemo(); return "{\"ok\":true}"; }
                 break;
 
+            case "month":
+                if (method.equals("POST") && "reset".equals(id)) {
+                    if (month == null || month.isEmpty()) throw new InvalidInputException("Which month? Use ?month=yyyy-MM");
+                    int n = app.transactions.clearMonth(App.monthOrNow(month));
+                    return new JB().o().kv("ok", true).kv("removed", n).c().toString();
+                }
+                break;
+
             case "reset":
                 if (method.equals("POST")) { app.resetAll(); return "{\"ok\":true}"; }
                 break;

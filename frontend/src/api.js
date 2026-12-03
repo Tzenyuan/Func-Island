@@ -43,6 +43,7 @@ export const api = {
   subsAdvice: () => call('POST', '/ai/subscriptions-advice', {}),
   seedDemo: () => call('POST', '/demo/seed', {}),
   reset: () => call('POST', '/reset', {}),
+  resetMonth: (month) => call('POST', `/month/reset?month=${month}`, {}),
 };
 
 export const RM = (n, dp = 2) =>
@@ -67,6 +68,14 @@ export const monthLabel = (m) => {
 export const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/** A default date inside the given month: today for this month, otherwise the same day of the month (capped at its last day). */
+export const dayIn = (month) => {
+  if (month === thisMonth()) return today();
+  const [y, mo] = month.split('-').map(Number);
+  const last = new Date(y, mo, 0).getDate();
+  return `${month}-${String(Math.min(new Date().getDate(), last)).padStart(2, '0')}`;
 };
 
 export const CAT = {

@@ -391,3 +391,7 @@ input[type=checkbox] { accent-color: #d94a34; width: 18px; height: 18px; }
 .tx.upcoming { cursor: pointer; opacity: .62; }
 .tx.upcoming:hover { opacity: .9; }
 .tx.upcoming .src { background: #ffe7b8; color: #7a4a00; }
+.sl-reset { align-self: flex-start; }
+/* big amounts like RM5,000.00 need room: the side panel drops below instead of overlapping */
+.sl-main { flex-basis: 400px; }
+.sl-amount { font-size: clamp(40px, 6.5vw, 72px); white-space: nowrap; }
