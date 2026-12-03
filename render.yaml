@@ -1,0 +1,10 @@
+# Render Blueprint: New > Blueprint > pick this repo. Render asks for ILMUCODE_API_KEY once (it is not stored in git).
+services:
+  - type: web
+    name: func-island
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/profile
+    envVars:
+      - key: ILMUCODE_API_KEY
+        sync: false

@@ -1,0 +1,18 @@
+# secrets (the ILMU key is only ever an environment variable)
+.env
+.env.*
+
+# build output
+node_modules/
+frontend/dist/
+backend/out/
+
+# personal money data stays on your own PC; the public site builds a demo island instead
+backend/data/
+backend/data-backup-*/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
