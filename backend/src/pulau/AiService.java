@@ -344,7 +344,7 @@ public class AiService {
     // =====================================================================
     public String personality(String month, boolean refresh) throws PulauException {
         if (!refresh) {
-            TextFile.Lines cache = TextFile.read("personality.txt");
+            TextFile.Lines cache = TextFile.read(app.dir, "personality.txt");
             for (int i = 0; i < cache.count; i++) {
                 String[] p = TextFile.split(cache.lines[i]);
                 if (p.length >= 2 && p[0].equals(month)) return p[1];
@@ -386,12 +386,12 @@ public class AiService {
     }
 
     private void saveCache(String month, String json) throws StorageException {
-        TextFile.Lines cache = TextFile.read("personality.txt");
+        TextFile.Lines cache = TextFile.read(app.dir, "personality.txt");
         String[] lines = new String[cache.count + 1];
         int n = 0;
         for (int i = 0; i < cache.count; i++) if (!cache.lines[i].startsWith(month + "|")) lines[n++] = cache.lines[i];
         lines[n++] = month + "|" + TextFile.esc(json);
-        TextFile.write("personality.txt", "month|reportJson", lines, n);
+        TextFile.write(app.dir, "personality.txt", "month|reportJson", lines, n);
     }
 
     private static void writeStrArray(JB out, String key, Json arr) {

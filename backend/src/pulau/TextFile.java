@@ -12,12 +12,11 @@ import java.nio.charset.StandardCharsets;
 
 /** File I/O helper: reads/writes UTF-8 text files line by line into plain String arrays. */
 public class TextFile {
+    /** Root data folder. Each island (one per visitor online, or the single local user) lives in its own folder under it. */
     public static String dataDir = "data";
 
-    public static File file(String name) {
-        File dir = new File(dataDir);
-        if (!dir.exists()) dir.mkdirs();
-        return new File(dir, name);
+    public static File file(String folder, String name) {
+        return new File(new File(folder), name);
     }
 
     /** Result of reading a file: lines in a plain array plus a counter. */
@@ -34,9 +33,9 @@ public class TextFile {
         }
     }
 
-    public static Lines read(String name) throws StorageException {
+    public static Lines read(String folder, String name) throws StorageException {
         Lines out = new Lines();
-        File f = file(name);
+        File f = file(folder, name);
         if (!f.exists()) return out;
         try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
             String line;
@@ -51,9 +50,11 @@ public class TextFile {
     }
 
     /** Writes atomically: write to .tmp then rename, so a crash never leaves a half-written file. */
-    public static void write(String name, String header, String[] lines, int count) throws StorageException {
-        File target = file(name);
-        File tmp = file(name + ".tmp");
+    public static void write(String folder, String name, String header, String[] lines, int count) throws StorageException {
+        File target = file(folder, name);
+        File tmp = file(folder, name + ".tmp");
+        File parent = target.getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) throw new StorageException("Could not create folder " + parent);
         try (BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(tmp), StandardCharsets.UTF_8))) {
             if (header != null) { bw.write("# " + header); bw.newLine(); }
             for (int i = 0; i < count; i++) { bw.write(lines[i]); bw.newLine(); }

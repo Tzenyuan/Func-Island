@@ -8,7 +8,10 @@ public class Profile {
     };
     private final String[] values = new String[KEYS.length];
 
-    public Profile() {
+    private final String dir;
+
+    public Profile(String dir) {
+        this.dir = dir;
         for (int i = 0; i < values.length; i++) values[i] = "";
         set("hourlyWage", "8");
         set("islandName", "Func Island");
@@ -53,7 +56,7 @@ public class Profile {
     }
 
     public synchronized void load() throws StorageException {
-        TextFile.Lines lines = TextFile.read(FILE);
+        TextFile.Lines lines = TextFile.read(dir, FILE);
         for (int i = 0; i < lines.count; i++) {
             String[] p = TextFile.split(lines.lines[i]);
             if (p.length >= 2) set(p[0], p[1]);
@@ -63,7 +66,7 @@ public class Profile {
     public synchronized void save() throws StorageException {
         String[] lines = new String[KEYS.length];
         for (int i = 0; i < KEYS.length; i++) lines[i] = KEYS[i] + "|" + TextFile.esc(values[i]);
-        TextFile.write(FILE, "key|value", lines, KEYS.length);
+        TextFile.write(dir, FILE, "key|value", lines, KEYS.length);
     }
 
     public synchronized void reset() throws StorageException {

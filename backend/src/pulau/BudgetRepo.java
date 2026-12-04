@@ -6,10 +6,14 @@ package pulau;
  */
 public class BudgetRepo {
     private static final String FILE = "budgets.txt";
+    /** Folder of the island this store belongs to. */
+    private final String dir;
+
+    public BudgetRepo(String dir) { this.dir = dir; }
     private final double[] limits = new double[Categories.EXPENSE.length];
 
     public synchronized void load() throws StorageException {
-        TextFile.Lines lines = TextFile.read(FILE);
+        TextFile.Lines lines = TextFile.read(dir, FILE);
         for (int i = 0; i < lines.count; i++) {
             String[] p = TextFile.split(lines.lines[i]);
             int idx = p.length >= 2 ? Categories.expenseIndex(p[0]) : -1;
@@ -22,7 +26,7 @@ public class BudgetRepo {
     public synchronized void save() throws StorageException {
         String[] lines = new String[limits.length];
         for (int i = 0; i < limits.length; i++) lines[i] = Categories.EXPENSE[i] + "|" + limits[i];
-        TextFile.write(FILE, "category|monthlyLimit (0 = none)", lines, limits.length);
+        TextFile.write(dir, FILE, "category|monthlyLimit (0 = none)", lines, limits.length);
     }
 
     public synchronized void set(String category, double limit) throws InvalidInputException, StorageException {

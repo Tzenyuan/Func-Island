@@ -18,7 +18,7 @@ A budget app for Malaysian university students and teenagers. You don't look at 
 
 Try it online: **https://func-island.onrender.com**
 
-The public site starts as a demo island (student "Aina") built around today's date. It runs on Render's free plan, so the first visit after a quiet spell can take about a minute to wake up, and changes visitors make are reset whenever the server restarts.
+Every visitor gets their own private island that starts completely empty (RM0 everywhere), just like a new user. Your browser keeps a random island id and sends it with each request (`X-Island-Id` header); the Java server stores each island's text files in its own folder, `data/islands/<id>/`, so nobody sees anyone else's money. Want sample data? Choose *Explore demo island* on the welcome screen. The site runs on Render's free plan: the first visit after a quiet spell can take about a minute to wake up, and Render's free disk is wiped whenever the server restarts or redeploys, so online islands are not kept forever.
 
 ## Deploy your own (Render, free)
 
@@ -43,7 +43,7 @@ Frontend development with hot reload: run `backend/run.ps1`, then `cd frontend; 
 
 ## Users
 
-There is one local user per installation (a student/teen). No login: the profile is stored in `backend/data/profile.txt`.
+Running locally there is one user per installation (a student/teen), stored straight in `backend/data/`. Online (`--per-visitor`, used by the Dockerfile) each browser gets its own island folder under `data/islands/`. No login either way.
 
 ## Screens (bottom dock)
 
@@ -78,7 +78,7 @@ There is one local user per installation (a student/teen). No login: the profile
 | **No Java Collections** | Every store uses plain arrays and a counter: `Transaction[] items + int count` (`TransactionRepo`), `SavingsGoal[]` (`GoalRepo`), `Subscription[]` (`SubscriptionRepo`), `double[]` budgets (`BudgetRepo`), `String[]` profile values, and parallel arrays in `MonthStats`. The JSON parser/builder (`Json`, `JB`) is hand-written with arrays too. There are no `java.util` imports except `java.util.concurrent.Executors` (a thread pool for the HTTP server, not a collection) |
 | **Inheritance & polymorphism** | `abstract Transaction` → `Expense` → `SubscriptionCharge`, plus `Income` and `SavingsTransfer`. Each overrides `type()`, `signedAmount()`, `emoji()`, `isSpending()` and `describe()`. `abstract SpendingPersona` has 7 subclasses overriding `match()` and `baseTips()`. `abstract PulauException` subclasses override `httpStatus()` |
 | **Custom exceptions** | `PulauException` (base), `InvalidInputException`, `InvalidAmountException`, `NotFoundException`, `InsufficientFundsException`, `StorageException`, `AiServiceException`. They are thrown in models and repos and caught in `Server.handle()`, which turns each into its own HTTP status, and per action in the AI chat |
-| **File I/O** | `TextFile` reads and writes UTF-8 pipe-delimited `.txt` files in `backend/data/`, using atomic tmp-then-rename writes, escaping, and skipping corrupted lines. Files: `transactions.txt`, `goals.txt`, `subscriptions.txt`, `budgets.txt`, `profile.txt`, `personality.txt`. Everything reloads at startup |
+| **File I/O** | `TextFile` reads and writes UTF-8 pipe-delimited `.txt` files in each island's folder (`backend/data/` locally, `data/islands/<id>/` online), using atomic tmp-then-rename writes, escaping, and skipping corrupted lines. Files: `transactions.txt`, `goals.txt`, `subscriptions.txt`, `budgets.txt`, `profile.txt`, `personality.txt`. Everything reloads at startup |
 | **REST API** | JDK `com.sun.net.httpserver`, JSON in/out (below) |
 | **AI** | ILMU only (`IlmuClient`): `https://api.ilmu.ai/v1/chat/completions`, using models `ilmu-glm-5.3-flash` (chat and parsing), `ilmu-glm-5.3` (reports) and `ilmu-vision-v1.3` (receipts) |
 

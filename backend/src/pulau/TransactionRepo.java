@@ -3,6 +3,10 @@ package pulau;
 /** Stores all transactions in a plain array with a counter, persisted to data/transactions.txt. */
 public class TransactionRepo {
     private static final String FILE = "transactions.txt";
+    /** Folder of the island this store belongs to. */
+    private final String dir;
+
+    public TransactionRepo(String dir) { this.dir = dir; }
     private static final String HEADER = "TYPE|id|amount|category|note|date|source|subId (subscription charges only)";
 
     private Transaction[] items = new Transaction[64];
@@ -10,7 +14,7 @@ public class TransactionRepo {
     private int nextId = 1;
 
     public synchronized void load() throws StorageException {
-        TextFile.Lines lines = TextFile.read(FILE);
+        TextFile.Lines lines = TextFile.read(dir, FILE);
         count = 0;
         int skipped = 0;
         for (int i = 0; i < lines.count; i++) {
@@ -47,7 +51,7 @@ public class TransactionRepo {
     public synchronized void save() throws StorageException {
         String[] lines = new String[count];
         for (int i = 0; i < count; i++) lines[i] = items[i].toFileLine();
-        TextFile.write(FILE, HEADER, lines, count);
+        TextFile.write(dir, FILE, HEADER, lines, count);
     }
 
     public synchronized Transaction add(Transaction t) throws StorageException {

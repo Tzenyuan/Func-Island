@@ -1,8 +1,25 @@
 // Thin wrapper around the Java REST API. Errors from custom Java exceptions arrive as {error, kind}.
+
+// Each browser gets its own private island: a random id made once and kept in this browser.
+// Online, the Java server keeps a separate set of text files per id, so a new visitor starts at RM0
+// and never sees anyone else's money. (Running locally, the server ignores it and uses your one island.)
+function islandId() {
+  const KEY = 'func-island-id';
+  let id = localStorage.getItem(KEY);
+  if (!id || !/^[A-Za-z0-9-]{16,64}$/.test(id)) {
+    if (crypto.randomUUID) id = crypto.randomUUID();
+    else id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(KEY, id);
+  }
+  return id;
+}
+
 async function call(method, path, body) {
+  const headers = { 'X-Island-Id': islandId() };
+  if (body) headers['Content-Type'] = 'application/json';
   const res = await fetch('/api' + path, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : {},
+    headers,
     body: body ? JSON.stringify(body) : undefined,
   });
   let data = null;

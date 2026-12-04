@@ -4,7 +4,7 @@ services:
     name: func-island
     runtime: docker
     plan: free
-    healthCheckPath: /api/profile
+    healthCheckPath: /api/health
     envVars:
       - key: ILMUCODE_API_KEY
         sync: false

@@ -5,12 +5,24 @@ import java.time.YearMonth;
 
 /** Holds all repositories and the business operations shared by the REST API and the AI chat. */
 public class App {
-    public final TransactionRepo transactions = new TransactionRepo();
-    public final GoalRepo goals = new GoalRepo();
-    public final SubscriptionRepo subscriptions = new SubscriptionRepo();
-    public final BudgetRepo budgets = new BudgetRepo();
-    public final Profile profile = new Profile();
-    public final IlmuClient ai = new IlmuClient();
+    /** Folder holding this island's text files. */
+    public final String dir;
+    public final TransactionRepo transactions;
+    public final GoalRepo goals;
+    public final SubscriptionRepo subscriptions;
+    public final BudgetRepo budgets;
+    public final Profile profile;
+    public final IlmuClient ai;
+
+    public App(String dir, IlmuClient ai) {
+        this.dir = dir;
+        this.ai = ai;
+        transactions = new TransactionRepo(dir);
+        goals = new GoalRepo(dir);
+        subscriptions = new SubscriptionRepo(dir);
+        budgets = new BudgetRepo(dir);
+        profile = new Profile(dir);
+    }
 
     public void loadAll() throws StorageException {
         profile.load();
@@ -153,7 +165,7 @@ public class App {
         subscriptions.clear();
         budgets.clear();
         profile.reset();
-        java.io.File pc = TextFile.file("personality.txt");
+        java.io.File pc = TextFile.file(dir, "personality.txt");
         if (pc.exists()) pc.delete();
     }
 }

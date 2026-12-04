@@ -1,7 +1,0 @@
-# key|value
-name|Aina
-university|Universiti Malaya
-monthlyIncome|780
-hourlyWage|8
-onboarded|true
-islandName|Func Island

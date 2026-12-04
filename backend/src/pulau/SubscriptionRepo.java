@@ -5,12 +5,16 @@ import java.time.LocalDate;
 /** Plain-array store of subscriptions, persisted to data/subscriptions.txt. */
 public class SubscriptionRepo {
     private static final String FILE = "subscriptions.txt";
+    /** Folder of the island this store belongs to. */
+    private final String dir;
+
+    public SubscriptionRepo(String dir) { this.dir = dir; }
     private Subscription[] subs = new Subscription[16];
     private int count = 0;
     private int nextId = 1;
 
     public synchronized void load() throws StorageException {
-        TextFile.Lines lines = TextFile.read(FILE);
+        TextFile.Lines lines = TextFile.read(dir, FILE);
         count = 0;
         for (int i = 0; i < lines.count; i++) {
             try {
@@ -38,7 +42,7 @@ public class SubscriptionRepo {
     public synchronized void save() throws StorageException {
         String[] lines = new String[count];
         for (int i = 0; i < count; i++) lines[i] = subs[i].toFileLine();
-        TextFile.write(FILE, "id|name|amount|billingDay|domain|startMonth|lastCharged|active", lines, count);
+        TextFile.write(dir, FILE, "id|name|amount|billingDay|domain|startMonth|lastCharged|active", lines, count);
     }
 
     public synchronized Subscription add(Subscription s) throws StorageException { append(s); save(); return s; }

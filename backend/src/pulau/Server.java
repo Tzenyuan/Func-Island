@@ -19,19 +19,17 @@ import java.util.concurrent.Executors;
  * Also serves the built React app from ../frontend/dist so the whole app runs on one port.
  */
 public class Server {
-    private final App app = new App();
-    private final AiService ai = new AiService(app);
+    private Islands islands;
     private File staticRoot;
-    /** Public demo deployment: a fresh server with no transactions builds the demo island (dated around today). */
-    boolean seedDemoIfEmpty = false;
 
     public static void main(String[] args) throws Exception {
         // hosts such as Render tell the app which port to use through the PORT environment variable
         int port = System.getenv("PORT") != null ? Integer.parseInt(System.getenv("PORT")) : 8787;
-        boolean seedDemo = false;
+        boolean perVisitor = false;
         String data = "data";
         String web = "../frontend/dist";
-        for (String a : args) if (a.equals("--seed-demo")) seedDemo = true;
+        // --per-visitor (used online): every browser gets its own private island that starts at RM0
+        for (String a : args) if (a.equals("--per-visitor")) perVisitor = true;
         for (int i = 0; i < args.length - 1; i++) {
             if (args[i].equals("--port")) port = Integer.parseInt(args[i + 1]);
             if (args[i].equals("--data")) data = args[i + 1];
@@ -39,19 +37,15 @@ public class Server {
         }
         TextFile.dataDir = data;
         Server s = new Server();
-        s.seedDemoIfEmpty = seedDemo;
+        s.islands = new Islands(perVisitor);
         s.start(port, new File(web));
     }
 
     void start(int port, File web) throws IOException {
         staticRoot = web;
         try {
-            app.loadAll();
-            if (seedDemoIfEmpty && app.transactions.count() == 0) {
-                app.seedDemo();
-                System.out.println("   Empty data folder: demo island created.");
-            }
-        } catch (StorageException | InvalidInputException e) {
+            if (!islands.perVisitor()) islands.loadLocal();
+        } catch (StorageException e) {
             System.err.println("Failed to load data: " + e.getMessage());
         }
         HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
@@ -60,7 +54,8 @@ public class Server {
         server.start();
         System.out.println("🏝️  Func Island running at http://localhost:" + port);
         System.out.println("   Data folder: " + new File(TextFile.dataDir).getAbsolutePath());
-        System.out.println("   ILMU AI key: " + (app.ai.configured() ? "found ✔" : "MISSING (set ILMUCODE_API_KEY)"));
+        System.out.println("   Mode: " + (islands.perVisitor() ? "one private island per visitor" : "single local island"));
+        System.out.println("   ILMU AI key: " + (islands.aiConfigured() ? "found ✔" : "MISSING (set ILMUCODE_API_KEY)"));
     }
 
     // ------------------------------------------------------------------
@@ -69,7 +64,7 @@ public class Server {
         String method = ex.getRequestMethod();
         ex.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
         ex.getResponseHeaders().add("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
-        ex.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type");
+        ex.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type, X-Island-Id");
         if (method.equals("OPTIONS")) { send(ex, 204, "", "text/plain"); return; }
         if (!path.startsWith("/api/")) { serveStatic(ex, path); return; }
 
@@ -94,17 +89,20 @@ public class Server {
         String sub = seg.length > 2 ? seg[2] : null;
         String month = query(ex, "month");
 
+        // these two do not belong to any island
+        if (r.equals("health")) return new JB().o().kv("ok", true).kv("aiConfigured", islands.aiConfigured()).kv("perVisitor", islands.perVisitor()).kv("today", LocalDate.now().toString()).c().toString();
+        if (r.equals("meta")) return "{\"expenseCategories\":" + Categories.jsonArray(Categories.EXPENSE)
+                     + ",\"incomeCategories\":" + Categories.jsonArray(Categories.INCOME) + "}";
+
+        // every other request works on the caller's own island
+        String islandId = ex.getRequestHeaders().getFirst("X-Island-Id");
+        App app = islands.app(islandId);
+        AiService ai = islands.ai(islandId);
+
         // auto-record subscriptions that fell due since the last request
         app.subscriptions.processDue(app.transactions);
 
         switch (r) {
-            case "health":
-                return new JB().o().kv("ok", true).kv("aiConfigured", app.ai.configured()).kv("today", LocalDate.now().toString()).c().toString();
-
-            case "meta":
-                return "{\"expenseCategories\":" + Categories.jsonArray(Categories.EXPENSE)
-                     + ",\"incomeCategories\":" + Categories.jsonArray(Categories.INCOME) + "}";
-
             case "profile":
                 if (method.equals("PUT")) app.profile.update(body(ex));
                 return app.profile.toJson();
@@ -138,7 +136,7 @@ public class Server {
                 break;
 
             case "summary":
-                return summary(App.monthOrNow(month));
+                return summary(app, App.monthOrNow(month));
 
             case "budgets":
                 if (method.equals("PUT")) {
@@ -149,30 +147,30 @@ public class Server {
                 break;
 
             case "goals":
-                if (method.equals("GET")) return goalsJson();
+                if (method.equals("GET")) return goalsJson(app);
                 if (method.equals("POST") && id == null) {
                     Json b = body(ex);
                     app.addGoal(b.str("name", ""), b.str("emoji", "🎯"), b.num("target", -1), b.str("deadline", ""));
-                    return goalsJson();
+                    return goalsJson(app);
                 }
                 if (method.equals("POST") && "deposit".equals(sub)) {
                     app.deposit(app.goals.find(id), body(ex).num("amount", -1));
-                    return goalsJson();
+                    return goalsJson(app);
                 }
                 if (method.equals("POST") && "withdraw".equals(sub)) {
                     app.withdraw(app.goals.find(id), body(ex).num("amount", -1));
-                    return goalsJson();
+                    return goalsJson(app);
                 }
-                if (method.equals("DELETE") && id != null) { app.goals.remove(id); return goalsJson(); }
+                if (method.equals("DELETE") && id != null) { app.goals.remove(id); return goalsJson(app); }
                 break;
 
             case "subscriptions":
-                if (method.equals("GET")) return subsJson();
+                if (method.equals("GET")) return subsJson(app);
                 if (method.equals("POST")) {
                     Json b = body(ex);
                     app.addSubscription(b.str("name", ""), b.num("amount", -1), (int) b.num("billingDay", 1),
                         b.str("domain", ""), b.bool("chargeThisMonth", true));
-                    return subsJson();
+                    return subsJson(app);
                 }
                 if (method.equals("PUT") && id != null) {
                     Json b = body(ex);
@@ -182,13 +180,13 @@ public class Server {
                     app.subscriptions.save();
                     s.syncThisMonth(app.transactions, java.time.LocalDate.now()); // this month's charge follows the edit
                     app.subscriptions.processDue(app.transactions);
-                    return subsJson();
+                    return subsJson(app);
                 }
                 if (method.equals("DELETE") && id != null) {
                     // removing a subscription also removes this month's charge, so Harbour and the Tide Log match; earlier months stay
                     app.subscriptions.remove(id);
                     app.transactions.removeCharges(id, java.time.YearMonth.now().toString());
-                    return subsJson();
+                    return subsJson(app);
                 }
                 break;
 
@@ -229,7 +227,7 @@ public class Server {
     }
 
     // ------------------------------------------------------------------
-    private String summary(String month) {
+    private String summary(App app, String month) {
         MonthStats s = app.stats(month);
         JB j = new JB().o().k("stats");
         s.writeJson(j, app.budgets);
@@ -289,13 +287,13 @@ public class Server {
         return j.c().toString();
     }
 
-    private String goalsJson() {
+    private String goalsJson(App app) {
         JB j = new JB().a();
         for (SavingsGoal g : app.goals.all()) g.writeJson(j);
         return j.e().toString();
     }
 
-    private String subsJson() {
+    private String subsJson(App app) {
         JB j = new JB().o().kv("monthlyTotal", app.subscriptions.monthlyTotal()).k("items").a();
         LocalDate today = LocalDate.now();
         for (Subscription s : app.subscriptions.all()) s.writeJson(j, today);

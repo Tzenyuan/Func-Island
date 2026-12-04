@@ -3,12 +3,16 @@ package pulau;
 /** Plain-array store of savings goals, persisted to data/goals.txt. */
 public class GoalRepo {
     private static final String FILE = "goals.txt";
+    /** Folder of the island this store belongs to. */
+    private final String dir;
+
+    public GoalRepo(String dir) { this.dir = dir; }
     private SavingsGoal[] goals = new SavingsGoal[16];
     private int count = 0;
     private int nextId = 1;
 
     public synchronized void load() throws StorageException {
-        TextFile.Lines lines = TextFile.read(FILE);
+        TextFile.Lines lines = TextFile.read(dir, FILE);
         count = 0;
         for (int i = 0; i < lines.count; i++) {
             try {
@@ -36,7 +40,7 @@ public class GoalRepo {
     public synchronized void save() throws StorageException {
         String[] lines = new String[count];
         for (int i = 0; i < count; i++) lines[i] = goals[i].toFileLine();
-        TextFile.write(FILE, "id|name|emoji|target|saved|deadline", lines, count);
+        TextFile.write(dir, FILE, "id|name|emoji|target|saved|deadline", lines, count);
     }
 
     public synchronized SavingsGoal add(SavingsGoal g) throws StorageException { append(g); save(); return g; }
