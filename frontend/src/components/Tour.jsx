@@ -52,10 +52,82 @@ const STEPS = [
   },
   {
     targets: ['[data-tour="me"]'],
-    title: "🦦 That's it, have fun!",
-    body: 'Me has your profile, money quiz and reset. You can replay this tour there anytime. Start by adding your first income or spending!',
+    title: '🦦 Me, and one last thing',
+    body: 'Me has your profile, money quiz and reset, and you can replay this tour there anytime. Next: what makes Func Island different.',
   },
 ];
+
+// Closing screen after step 10: what Func Island does that typical budget apps don't.
+const SPECIALS = [
+  {
+    icon: 'island', title: 'Your money is a living island',
+    body: 'Spending builds buildings, income sails in by ship and savings light the lighthouse. You read your whole month in two seconds.',
+    others: 'Others: tables and pie charts',
+  },
+  {
+    icon: 'rainbow', title: 'A forecast, not just a history',
+    body: 'The weather predicts your month-end from your spending pace, so a storm warns you while there is still time to fix it.',
+    others: 'Others: show what you already spent',
+  },
+  {
+    icon: 'kiki', title: 'AI that does the work for you',
+    body: 'Tell Kiki "nasi lemak RM6.50 and grab RM9" or snap a receipt, and every item is recorded and sorted by itself.',
+    others: 'Others: a form for every entry',
+  },
+  {
+    icon: 'thinktwice', title: 'Stops a purchase before you pay',
+    body: 'Think Twice turns a price into hours of part-time work, days of food and how long your goal is delayed, then says GO, WAIT or SKIP.',
+    others: 'Others: only record it afterwards',
+  },
+  {
+    icon: 'casefile', title: 'Explains why you overspend',
+    body: 'Case File investigates where your money went, and your spending personality gives advice built on your own numbers.',
+    others: 'Others: numbers you must work out yourself',
+  },
+  {
+    icon: 'ship', title: 'Built for Malaysian student life',
+    body: 'Allowance, PTPTN and part-time income in RM. Unspent PTPTN carries into next month, and subscriptions record themselves.',
+    others: 'Others: built around a monthly salary',
+  },
+];
+
+const PRACTICAL = ['⚡ Add an expense in 3 seconds', '📱 Works in any phone or laptop browser', '🔒 Your own private island'];
+
+function Finale({ onBack, onDone }) {
+  return (
+    <div className="tour">
+      <div className="tour-dim" />
+      <div className="finale-wrap">
+        <motion.div className="glass finale-card" initial={{ opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 220, damping: 24 }}>
+          <div className="center">
+            <div className="finale-kiki"><KikiFace size={64} /></div>
+            <h2 className="finale-title">Why Func Island?</h2>
+            <p className="bold muted" style={{ margin: '4px 0 0' }}>Other apps record your money. <span className="finale-hl">Func Island changes how you spend it.</span></p>
+          </div>
+          <div className="finale-grid">
+            {SPECIALS.map((s, n) => (
+              <motion.div key={s.title} className="finale-tile" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.15 + n * 0.07 }}>
+                <img className="finale-ic" src={`/art/icons/${s.icon}.png`} alt="" draggable={false} />
+                <div>
+                  <b className="fredoka">{s.title}</b>
+                  <div className="small">{s.body}</div>
+                  <div className="tiny muted finale-others">{s.others}</div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+          <div className="finale-chips">{PRACTICAL.map((p) => <span key={p}>{p}</span>)}</div>
+          <div className="tour-actions" style={{ marginTop: 16 }}>
+            <button className="btn sm" onClick={onBack}>Back</button>
+            <button className="btn primary" onClick={onDone} ref={(el) => el && el.focus({ preventScroll: true })}>Start my island 🚀</button>
+          </div>
+        </motion.div>
+      </div>
+    </div>
+  );
+}
 
 const PAD = 10;      // space around the highlighted part
 const CARD_W = 340;
@@ -95,6 +167,7 @@ export default function Tour({ onClose }) {
   const { go } = useStore();
   const [i, setI] = useState(0);
   const [rect, setRect] = useState(null);
+  const [finale, setFinale] = useState(false); // the 'Why Func Island?' screen after the last step
   const step = STEPS[i];
   const last = i === STEPS.length - 1;
 
@@ -124,8 +197,8 @@ export default function Tour({ onClose }) {
     return () => { clearInterval(timer); window.removeEventListener('resize', update); };
   }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const next = useCallback(() => (last ? onClose() : setI((n) => n + 1)), [last, onClose]);
-  const back = useCallback(() => setI((n) => Math.max(0, n - 1)), []);
+  const next = useCallback(() => (finale ? onClose() : last ? setFinale(true) : setI((n) => n + 1)), [finale, last, onClose]);
+  const back = useCallback(() => (finale ? setFinale(false) : setI((n) => Math.max(0, n - 1))), [finale]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -136,6 +209,8 @@ export default function Tour({ onClose }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [next, back, onClose]);
+
+  if (finale) return <Finale onBack={back} onDone={onClose} />;
 
   const vw = document.documentElement.clientWidth; // visible width, without the scrollbar
   const vh = document.documentElement.clientHeight;
@@ -181,10 +256,10 @@ export default function Tour({ onClose }) {
             {STEPS.map((_, n) => <i key={n} className={n === i ? 'on' : n < i ? 'done' : ''} />)}
           </div>
           <div className="tour-actions">
-            {last ? <span /> : <button className="btn sm ghost" onClick={onClose}>Skip tour</button>}
+            <button className="btn sm ghost" onClick={onClose}>Skip tour</button>
             <div className="row" style={{ gap: 8 }}>
               {i > 0 && <button className="btn sm" onClick={back}>Back</button>}
-              <button className="btn sm primary" onClick={next} autoFocus>{last ? "Let's go! 🚀" : i === 0 ? 'Show me' : 'Next'}</button>
+              <button className="btn sm primary" onClick={next} autoFocus>{i === 0 ? 'Show me' : 'Next'}</button>
             </div>
           </div>
         </motion.div>

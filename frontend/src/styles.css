@@ -416,3 +416,22 @@ input[type=checkbox] { accent-color: #d94a34; width: 18px; height: 18px; }
 .tour-dots i.on { width: 22px; background: var(--pink); }
 .tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; }
 .tour-actions .btn { white-space: nowrap; }
+
+/* closing "Why Func Island?" screen */
+.finale-wrap { position: absolute; inset: 0; display: flex; padding: 16px; overflow-y: auto; overflow-x: hidden; }
+.finale-card { margin: auto; width: 780px; max-width: 100%; min-width: 0; padding: 24px 26px 20px; border-radius: 36px; }
+.finale-title { font-size: 30px; margin-top: 6px; }
+.finale-hl { color: var(--ink); background: linear-gradient(transparent 55%, var(--pink) 55%); border-radius: 4px; padding: 0 2px; }
+.finale-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.finale-tile { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 24px; background: var(--clay-up); box-shadow: var(--sh-raise); }
+.finale-tile b { font-size: 16px; display: block; margin-bottom: 3px; }
+.finale-ic { width: 52px; height: 52px; flex-shrink: 0; object-fit: contain; }
+.finale-others { margin-top: 6px; font-style: italic; }
+.finale-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
+.finale-chips span { padding: 8px 14px; border-radius: 999px; background: var(--clay-up); box-shadow: var(--sh-raise); font-weight: 800; font-size: 13px; }
+@media (max-width: 640px) {
+  .finale-grid { grid-template-columns: minmax(0, 1fr); }
+  .finale-card { padding: 20px 16px 16px; }
+  .finale-title { font-size: 24px; }
+}
+.finale-kiki { display: flex; justify-content: center; }
