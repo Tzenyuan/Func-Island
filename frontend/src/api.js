@@ -17,15 +17,26 @@ function islandId() {
 async function call(method, path, body) {
   const headers = { 'X-Island-Id': islandId() };
   if (body) headers['Content-Type'] = 'application/json';
-  const res = await fetch('/api' + path, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  let res;
+  try {
+    res = await fetch('/api' + path, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    // no answer at all: offline, or the server is stopped
+    const err = new Error("I can't reach the island server right now 🛶 Check your internet and try again in a moment.");
+    err.kind = 'Offline';
+    throw err;
+  }
   let data = null;
   try { data = await res.json(); } catch { /* empty */ }
   if (!res.ok) {
-    const err = new Error((data && data.error) || `Request failed (${res.status})`);
+    // 502/503/504 without our JSON = the host is restarting or waking the server up
+    const waking = !data && res.status >= 502 && res.status <= 504;
+    const err = new Error((data && data.error)
+      || (waking ? 'the island server is waking up ⏳ Please try again in about a minute.' : `Request failed (${res.status})`));
     err.kind = data && data.kind;
     throw err;
   }
@@ -63,8 +74,14 @@ export const api = {
   resetMonth: (month) => call('POST', `/month/reset?month=${month}`, {}),
 };
 
-export const RM = (n, dp = 2) =>
-  'RM' + Number(n || 0).toLocaleString('en-MY', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+// RM(6.5) -> "RM6.50". RM(x, 0) is the short form: whole amounts drop the ".00" (RM7, RM450),
+// but real cents are never rounded away (RM6.50 stays RM6.50, not RM7).
+export const RM = (n, dp = 2) => {
+  const v = Number(n || 0);
+  const hasCents = Math.round(Math.abs(v) * 100) % 100 !== 0;
+  const d = dp === 0 && hasCents ? 2 : dp;
+  return 'RM' + v.toLocaleString('en-MY', { minimumFractionDigits: d, maximumFractionDigits: d });
+};
 
 export const thisMonth = () => {
   const d = new Date();

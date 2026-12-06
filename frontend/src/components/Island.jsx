@@ -362,22 +362,27 @@ This deletes every expense and income you added in ${name}. Subscription charges
           })}
 
           {/* price labels drawn last so buildings never cover them */}
-          {cats.map((c) => c.spent > 0 && (
+          {cats.map((c) => {
+            if (c.spent <= 0) return null;
+            const label = RM(c.spent, 0); // keeps cents: RM6.50 stays RM6.50
+            const w = Math.max(86, label.length * 7 + 40); // tag grows for longer amounts
+            return (
             <g key={c.name} className="price-tag" transform={`translate(${layout[c.name].x}, ${layout[c.name].y + 2})`} style={{ cursor: 'pointer' }}
               onClick={(e) => { e.stopPropagation(); pick(c); }}>
               <g transform={`scale(${k})`}>
-              <rect x={-43} y={-10} width={86} height={25} rx={12.5} fill={sel === c.name ? '#1f131b' : '#d3b590'} />
-              <rect x={-43} y={-13} width={86} height={25} rx={12.5} fill={sel === c.name ? '#3d2b36' : '#fff6e8'} />
-              <rect x={-33} y={-11} width={66} height={3} rx={1.5} fill="#fff" opacity={sel === c.name ? 0.2 : 0.95} />
-              <image href={iconUrl(catIconName(c.name))} x={-38} y={-9} width={18} height={18} />
+              <rect x={-w / 2} y={-10} width={w} height={25} rx={12.5} fill={sel === c.name ? '#1f131b' : '#d3b590'} />
+              <rect x={-w / 2} y={-13} width={w} height={25} rx={12.5} fill={sel === c.name ? '#3d2b36' : '#fff6e8'} />
+              <rect x={-w / 2 + 10} y={-11} width={w - 20} height={3} rx={1.5} fill="#fff" opacity={sel === c.name ? 0.2 : 0.95} />
+              <image href={iconUrl(catIconName(c.name))} x={-w / 2 + 5} y={-9} width={18} height={18} />
               <text textAnchor="middle" x={6} y={4} fontSize={11.5} fontWeight={800} fill={sel === c.name ? '#fff' : '#3d2b36'} fontFamily="Nunito">
-                {RM(c.spent, 0)}
+                {label}
               </text>
-              {c.budget > 0 && <circle cx={36} cy={-1} r={4.5} fill={c.spent > c.budget ? '#e0412f' : c.spent > c.budget * 0.8 ? '#f0a020' : '#2aa36b'}>
+              {c.budget > 0 && <circle cx={w / 2 - 7} cy={-1} r={4.5} fill={c.spent > c.budget ? '#e0412f' : c.spent > c.budget * 0.8 ? '#f0a020' : '#2aa36b'}>
                 <title>{c.spent > c.budget ? 'over budget' : c.spent > c.budget * 0.8 ? 'near budget' : 'within budget'}</title></circle>}
               </g>
             </g>
-          ))}
+            );
+          })}
 
           {/* treasure chest = wallet */}
           <g transform="translate(493 588)">
