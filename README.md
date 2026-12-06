@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="frontend/public/art/Kiki.png" alt="Kiki the otter" width="120" />
+<img src="frontend/public/art/Kiki.png" alt="Kiki" width="120" />
 
 # Func Island
 
@@ -13,9 +13,9 @@ Made for Malaysian uni students who are tired of spreadsheets.
 ![React](https://img.shields.io/badge/frontend-React%20%2B%20Vite-61dafb?style=flat-square&logo=react&logoColor=white)
 ![AI](https://img.shields.io/badge/AI-ILMU-8a5cf6?style=flat-square)
 
-[**Try it**](https://func-island.onrender.com) · [Features](#features) · [Run locally](#run-locally) · [How it works](#how-it-works)
+[**Try it**](https://func-island.onrender.com) · [Features](#features) · [Screenshots](#screenshots) · [Run locally](#run-locally) · [How it works](#how-it-works)
 
-<img src="frontend/public/art/island.png" alt="The island" width="640" />
+<img src="screenshots/kiki-chat.jpg" alt="Telling Kiki about lunch while the island updates" width="800" />
 
 </div>
 
@@ -23,9 +23,25 @@ Made for Malaysian uni students who are tired of spreadsheets.
 
 Most budget apps show you a table of numbers and hope you feel something. We wanted the opposite. In Func Island every expense changes a little world: buildings grow when you spend, smoke comes out when you blow a budget, ships sail in when your allowance lands, and the sky turns stormy when you're heading for a broke month.
 
-You can also just tell Kiki, the otter, *"nasi lemak RM6.50 and grab RM9"* and both get recorded. No forms.
+You can also just tell Kiki, our cat, *"nasi lemak RM6.50 and grab RM9"* and both get recorded. No forms.
 
 Built by **Team Uptown Func** for the FOP Hackathon.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/island.jpg" alt="Island dashboard" /><p align="center"><b>The island</b><br/>Each building is a category, the price tag dot shows the budget</p></td>
+    <td width="50%"><img src="screenshots/insights.jpg" alt="Spending personality" /><p align="center"><b>Spending personality</b><br/>This month you were a Shopee Squirrel</p></td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/case-file.jpg" alt="Case File" /><p align="center"><b>Case File</b><br/>"Where did my money go?" answered like a detective</p></td>
+    <td><img src="screenshots/think-twice.jpg" alt="Think Twice" /><p align="center"><b>Think Twice</b><br/>RM299 keyboard = 37 hours of part-time work. Skip it.</p></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="screenshots/why-func-island.jpg" alt="Why Func Island" /><p align="center"><b>The end of the welcome tour</b></p></td>
+  </tr>
+</table>
 
 ## Reading the island
 
