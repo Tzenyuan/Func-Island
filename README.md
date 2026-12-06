@@ -57,7 +57,7 @@ Built by **Team Uptown Func** for the FOP Hackathon.
 
 ## Features
 
-- **🐱 Kiki chat**: type like you'd text a friend. Kiki records expenses, moves money into goals, sets budgets or opens the right screen for you.
+- **🐱 Kiki chat**: type like you'd text a friend. Kiki records expenses, moves money into goals, sets budgets or opens the right screen for you. Write in English, Bahasa Melayu or Chinese and Kiki answers in the same language (*"saya beli nasi lemak RM6.50"*, *"午餐花了RM12"* both work).
 - **📸 Receipt scan**: snap a receipt, ILMU Vision reads the items. Discounts and SST are spread across items so the total matches. Falls back to in-browser OCR if vision fails.
 - **🌊 Tide Log**: quick "drop a coin" add, entries grouped by day, search and filters.
 - **🫙 Jars**: savings goals that fill up like jars, with a per-day target to hit your deadline.
@@ -146,7 +146,7 @@ So we tried to make tracking something you *want* to open. Seeing your island ge
 
 ## Ideas for later
 
-- Kiki replying in Bahasa Melayu and Chinese, not just English
+- The whole app in Bahasa Melayu and Chinese, not just Kiki
 - Accounts, so your island follows you across devices
 - Shared islands for housemates splitting rent and groceries
 
