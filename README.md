@@ -13,7 +13,7 @@ Made for Malaysian uni students who are tired of spreadsheets.
 ![React](https://img.shields.io/badge/frontend-React%20%2B%20Vite-61dafb?style=flat-square&logo=react&logoColor=white)
 ![AI](https://img.shields.io/badge/AI-ILMU-8a5cf6?style=flat-square)
 
-[**Try it**](https://func-island.onrender.com) · [Features](#features) · [Run locally](#run-locally) · [How it works](#how-it-works) · [Docs (PDF)](docs/Func%20Island%20-%20Project%20Documentation.pdf)
+[**Try it**](https://func-island.onrender.com) · [Features](#features) · [Run locally](#run-locally) · [How it works](#how-it-works)
 
 <img src="frontend/public/art/island.png" alt="The island" width="640" />
 
@@ -111,67 +111,28 @@ React (Vite)  ──fetch /api/*──▶  Java HTTP server  ──▶  .txt fil
 No login. Locally there's one island stored in `backend/data/`. Online, the browser makes a random island id and sends it as an `X-Island-Id` header, and the server keeps each visitor's files in `data/islands/<id>/`.
 
 ```
-backend/    src/pulau/*.java   pure Java, no frameworks
+backend/    src/pulau/*.java   the Java server
 frontend/   React + Vite + framer-motion, one component per screen
-docs/       project documentation (PDF, with UML)
 start.ps1   one-click build & run
 ```
 
-### The Java rules we had to follow
+## Why we built it
 
-This was built under strict FOP rules for the backend. Here's where each one lives:
+Every month it's the same story for a lot of us: PTPTN or allowance comes in, and by week three we're wondering where it all went. Budget apps exist, but most of them feel like homework, and they're made for salaried adults, not students living on mamak and Grab.
 
-| Rule | How |
-|---|---|
-| No Java Collections | Plain arrays + a counter everywhere: `Transaction[]` in `TransactionRepo`, `SavingsGoal[]`, `Subscription[]`, `double[]` budgets, `Island[]` for loaded visitors. Even the JSON parser (`Json`, `JB`) is hand-written on arrays. The only `java.util` import is `concurrent.Executors` for the server's thread pool |
-| Inheritance & polymorphism | `abstract Transaction` → `Expense` → `SubscriptionCharge`, plus `Income` and `SavingsTransfer`, each overriding `type()`, `signedAmount()`, `isSpending()`... `abstract SpendingPersona` has 7 subclasses. `abstract PulauException` subclasses override `httpStatus()` |
-| Custom exceptions | `InvalidInputException`, `InvalidAmountException`, `NotFoundException`, `InsufficientFundsException`, `StorageException`, `AiServiceException`. `Server.handle()` turns each into its own HTTP status |
-| File I/O | `TextFile` writes UTF-8, pipe-delimited `.txt` files (tmp-then-rename so a crash can't half-write them) and skips corrupted lines on load: `transactions.txt`, `goals.txt`, `subscriptions.txt`, `budgets.txt`, `profile.txt`, `personality.txt` |
-| AI | ILMU only, through `IlmuClient`: `ilmu-glm-5.3-flash` for chat, `ilmu-glm-5.3` for reports, `ilmu-vision-v1.3` for receipts |
+So we tried to make tracking something you *want* to open. Seeing your island get stormy hits differently than a red number in a table. And because Kiki understands how we actually talk ("teh tarik 2.50", "grab balik kolej rm9"), logging takes seconds.
 
-<details>
-<summary><b>Business rules</b></summary>
+## Your data
 
-- Amounts must be more than RM0 and less than RM1,000,000 (`InvalidAmountException`). Dates are `yyyy-MM-dd`; future receipt dates get clamped to today.
-- "Spent" doesn't include money moved into jars (`SavingsTransfer`). It still counts in cash flow.
-- You can't withdraw more from a goal than you saved (`InsufficientFundsException`). Deposits and withdrawals are logged as transactions too.
-- Subscriptions charge on billing day 1–28. Missed months are back-filled when the data loads, and each month is charged once only (`lastCharged`).
-- Budgets are per category per month (0 = none). Orange at 80%, red past 100%.
-- **Weather score** = 100 − (projected spending ÷ income − 0.7) × 120, minus 8 per over-budget category. Early in the month it blends in last month's pace.
-- **Think Twice** starts at 100. Points come off for eating a big share of your wallet, leaving under RM15/day, a negative balance, or costing over 10 work hours. Points come back for real needs or a low cost-per-use. ≥70 GO, 40–69 WAIT, under 40 SKIP.
-- **Spending personality**: 7 creature classes score your month, the top one wins, then ILMU writes tips for you. Cached per month in `personality.txt`.
+- No sign-up, no email, no bank linking.
+- Each island is separate. Other visitors can never see yours.
+- Your money data stays on the server that runs the app. The only thing that ever leaves it is what Kiki needs to answer you, sent to ILMU.
 
-</details>
+## Ideas for later
 
-<details>
-<summary><b>REST API</b></summary>
-
-| Method & path | What it does |
-|---|---|
-| `GET /api/health` | Server and AI key status |
-| `GET/PUT /api/profile` | Name, university, monthlyIncome, hourlyWage, mbti, islandName... |
-| `GET /api/transactions?month=yyyy-MM\|all` | List, newest first |
-| `POST /api/transactions` | `{type: EXPENSE\|INCOME, amount, category, note, date}` |
-| `DELETE /api/transactions/{id}` | Delete one |
-| `GET /api/summary?month=` | Everything the dashboard needs |
-| `PUT /api/budgets` | `{category, limit}` |
-| `GET/POST /api/goals`, `DELETE /api/goals/{id}` | Savings goals |
-| `POST /api/goals/{id}/deposit` · `/withdraw` | `{amount}` |
-| `GET/POST /api/subscriptions`, `PUT/DELETE /api/subscriptions/{id}` | Subscriptions |
-| `POST /api/ai/chat` | `{message, history[]}` → reply + what Kiki did |
-| `POST /api/ai/receipt` | `{image}` or `{text}`, plus `record: items\|total\|none` |
-| `POST /api/ai/impulse` | `{item, price, need, usesPerMonth, wallet?}` |
-| `GET /api/ai/personality?month=&refresh=1` | Monthly spending personality |
-| `POST /api/ai/investigate` | `{month, question}` → case file |
-| `POST /api/ai/vibe-check` | `{month}` → does each expense fit you? |
-| `POST /api/ai/money-quiz` | `{answers:[{q,a}]}` → money personality |
-| `POST /api/ai/subscriptions-advice` | Keep or cut, per subscription |
-| `POST /api/month/reset?month=` | Clear one month |
-| `POST /api/demo/seed` · `POST /api/reset` | Load demo data / wipe everything |
-
-Errors come back as `{"error": "...", "kind": "InvalidAmountException"}` with that exception's HTTP status.
-
-</details>
+- Kiki replying in Bahasa Melayu and Chinese, not just English
+- Accounts, so your island follows you across devices
+- Shared islands for housemates splitting rent and groceries
 
 ## Credits
 
