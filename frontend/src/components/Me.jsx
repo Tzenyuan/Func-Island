@@ -16,7 +16,7 @@ const QUIZ = [
 ];
 
 export default function Me() {
-  const { profile, refresh, toast, month } = useStore();
+  const { profile, refresh, toast, month, startTour } = useStore();
   const [form, setForm] = useState(profile || {});
   const [quizIdx, setQuizIdx] = useState(-1);
   const [answers, setAnswers] = useState([]);
@@ -74,7 +74,7 @@ export default function Me() {
           <label className="field">Island name<input className="input" value={form.islandName || ''} onChange={(e) => setForm({ ...form, islandName: e.target.value })} /></label>
           <button className="btn primary" onClick={() => save()}>Save profile</button>
           <hr style={{ border: 0, borderTop: '1px dashed rgba(45,41,80,.15)', margin: '18px 0' }} />
-          <div className="row wrap"><button className="btn sm" onClick={demo}>🏝️ Load demo data</button><button className="btn sm danger" onClick={reset}>🌱 Reset everything</button></div>
+          <div className="row wrap"><button className="btn sm" onClick={demo}>🏝️ Load demo data</button><button className="btn sm danger" onClick={reset}>🌱 Reset everything</button><button className="btn sm" onClick={startTour}>🧭 Replay tour</button></div>
           <div className="tiny muted mt">All data is saved as text files in backend/data.</div>
         </Glass>
 

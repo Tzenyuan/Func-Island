@@ -12,6 +12,9 @@ import ThinkTwice from './components/ThinkTwice.jsx';
 import Me from './components/Me.jsx';
 import Kiki from './components/Kiki.jsx';
 import Onboarding from './components/Onboarding.jsx';
+import Tour from './components/Tour.jsx';
+
+const TOUR_KEY = 'func-island-tour-done';
 import { Ico } from './art.jsx';
 
 const TABS = [
@@ -34,6 +37,7 @@ export default function App() {
   const [prefill, setPrefill] = useState('');
   const [backendDown, setBackendDown] = useState(false);
   const [version, setVersion] = useState(0); // bump to make screens reload their own data
+  const [touring, setTouring] = useState(false);
 
   const toast = useCallback((text, type = 'ok') => {
     const id = Math.random();
@@ -55,9 +59,16 @@ export default function App() {
 
   useEffect(() => { refresh(); }, [refresh]);
 
+  // show the tour once, right after a new user finishes the welcome screen
+  useEffect(() => {
+    if (profile?.onboarded && !localStorage.getItem(TOUR_KEY)) setTouring(true);
+  }, [profile?.onboarded]);
+  const startTour = () => setTouring(true);
+  const endTour = () => { localStorage.setItem(TOUR_KEY, '1'); setTouring(false); go('island'); };
+
   const go = (key, pre = '') => { setPrefill(pre); setTab(key); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
-  const store = { month, setMonth, summary, profile, refresh, toast, go, prefill, setPrefill, version };
+  const store = { month, setMonth, summary, profile, refresh, toast, go, prefill, setPrefill, version, startTour };
 
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'Selamat pagi' : hour < 19 ? 'Selamat petang' : 'Selamat malam';
@@ -99,7 +110,7 @@ export default function App() {
 
       <nav className="dock">
         {TABS.map((t) => (
-          <button key={t.key} className={tab === t.key ? 'on' : ''} onClick={() => go(t.key)}>
+          <button key={t.key} data-tour={t.key} className={tab === t.key ? 'on' : ''} onClick={() => go(t.key)}>
             {tab === t.key && <motion.span layoutId="dockbg" className="active-bg" transition={{ type: 'spring', stiffness: 400, damping: 30 }} />}
             <span className="ic"><Ico name={t.ic} /></span><span className="lb">{t.lb}</span>
           </button>
@@ -119,6 +130,7 @@ export default function App() {
       </div>
 
       {profile && !profile.onboarded && <Onboarding />}
+      {touring && profile?.onboarded && <Tour onClose={endTour} />}
     </Store.Provider>
   );
 }

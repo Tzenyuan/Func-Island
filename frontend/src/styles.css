@@ -400,3 +400,19 @@ input[type=checkbox] { accent-color: #d94a34; width: 18px; height: 18px; }
 .carry-chip { display: inline-block; padding: 6px 14px; border-radius: 99px; font-weight: 800; font-size: 13px; background: #dff3ff; color: #1d4e6e; box-shadow: var(--sh-raise); }
 .carry-chip.out { background: #fff6e8; color: #6b4a1f; }
 .carry-chip.neg { background: #ffd9d2; color: #8a2414; }
+
+/* ---------- first-visit tour ---------- */
+.tour { position: fixed; inset: 0; z-index: 120; }
+.tour-block { position: absolute; inset: 0; }
+.tour-dim { position: absolute; inset: 0; background: rgba(30, 66, 82, .62); }
+.tour-hole { position: fixed; border-radius: 26px; pointer-events: none;
+  box-shadow: 0 0 0 4px #fff, 0 0 0 9999px rgba(30, 66, 82, .62);
+  transition: top .35s ease, left .35s ease, width .35s ease, height .35s ease; }
+.tour-card { position: fixed; padding: 18px 18px 14px; border-radius: 28px; z-index: 1; }
+.tour-card h3 { font-size: 20px; }
+.tour-dots { display: flex; gap: 6px; justify-content: center; margin: 14px 0 12px; }
+.tour-dots i { width: 8px; height: 8px; border-radius: 99px; background: rgba(45, 41, 80, .18); transition: all .25s; }
+.tour-dots i.done { background: rgba(45, 41, 80, .4); }
+.tour-dots i.on { width: 22px; background: var(--pink); }
+.tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; }
+.tour-actions .btn { white-space: nowrap; }
